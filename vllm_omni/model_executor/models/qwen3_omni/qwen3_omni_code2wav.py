@@ -299,9 +299,11 @@ class Qwen3OmniMoeCode2Wav(nn.Module, Qwen3OmniNestedSupportsQuant):
                 codes. For ``batch_size == 1``, this is a list containing a
                 single tensor with shape ``[1, waveform_len]``.
         """
-        if not (left_context_size and seq_token_counts and len(left_context_size) == len(seq_token_counts)):
+        if seq_token_counts is None:
+            seq_token_counts = [codes.shape[-1] * self.config.num_quantizers] * codes.shape[0]
+        if not (left_context_size and len(left_context_size) == len(seq_token_counts)):
             logger.warning_once(
-                "chunked_decode_streaming: missing/invalid left_context_size or seq_token_counts; "
+                "chunked_decode_streaming: missing/invalid left_context_size; "
                 "defaulting to left_context_size=zeros(len(codes)). This is expected during cudagraph warmup."
             )
             left_context_size = [0] * codes.shape[0]

@@ -518,7 +518,9 @@ class Qwen3OmniMoeForConditionalGeneration(
                                 logger.info("[Code2Wav] Extracted codes from additional_information: shape=%s (%d frames)", tuple(codes.shape), codes.shape[-1])
                                 break
 
-            if codes is None:
+            if codes is not None:
+                seq_token_counts = [codes.shape[-1] * 16] * codes.shape[0]
+            elif codes is None:
                 # Extract codec codes from input
                 if input_ids.shape[0] % 16 == 0:
                     if seq_token_counts is not None:
@@ -640,6 +642,15 @@ class Qwen3OmniMoeForConditionalGeneration(
             return OmniOutput(text_hidden_states=talker_hidden, multimodal_outputs=multimodal_outputs)
         elif self.model_stage == "code2wav":
             audio_tensors = model_outputs
+            if isinstance(audio_tensors, torch.Tensor):
+                if audio_tensors.ndim == 1:
+                    audio_tensors = [audio_tensors.unsqueeze(0)]
+                elif audio_tensors.ndim == 2:
+                    audio_tensors = [audio_tensors]
+                elif audio_tensors.ndim == 3:
+                    audio_tensors = [audio_tensors[i] for i in range(audio_tensors.shape[0])]
+            elif not isinstance(audio_tensors, (list, tuple)):
+                audio_tensors = [audio_tensors]
             sample_rate = defs.resolve_audio_sample_rate(self.code2wav_config)
             # `sr` is the audio sample rate metadata consumed by downstream
             # audio serving and stage-local audio metrics.

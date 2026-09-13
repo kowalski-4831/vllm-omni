@@ -147,4 +147,17 @@ platforms:
       - stage_id: 2
         tensor_parallel_size: 1
         devices: "3"
+        # Code2Wav is the only stage that emits a raw waveform instead of a
+        # token distribution, so numerical error lands directly in the audio
+        # samples rather than being washed out by argmax/sampling. On TPU the
+        # MXU takes reduced-precision passes by default, and the error
+        # compounds through the 1920x conv_transpose1d upsampling stack and
+        # the periodic SnakeBeta activations (x + sin^2(a*x)/b), which amplify
+        # relative error instead of contracting it. In bf16 this measured as a
+        # broadband noise floor burying every harmonic above 1 kHz
+        # (harmonic-to-noise ratio 4.2 dB vs the 15-25 dB expected of clean
+        # speech): words stayed intelligible but the voice was audibly gritty.
+        # The vocoder is only 412 MB, so fp32 costs ~412 MB extra on a stage
+        # that is not the throughput bottleneck.
+        dtype: float32
 

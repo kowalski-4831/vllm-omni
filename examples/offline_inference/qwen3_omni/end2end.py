@@ -316,7 +316,7 @@ def main(args):
         seed=None,
         detokenize=False,
         repetition_penalty=1.05,
-        stop_token_ids=[4198, 151645],  # TALKER_CODEC_EOS_TOKEN_ID (4198) and <|im_end|> (151645)
+        stop_token_ids=[2150, 4198, 151645],  # 2150 (Qwen3-Omni TALKER_CODEC_EOS_TOKEN_ID), 4198 (Qwen3-TTS), 151645 (<|im_end|>)
     )
 
     # Sampling parameters for Code2Wav stage (audio generation)
